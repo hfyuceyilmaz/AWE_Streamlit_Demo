@@ -9,6 +9,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+DASHBOARD_SNAPSHOT_PATH = PROJECT_ROOT / "public_dashboard" / "index.html"
+
 RuntimeRunner = Callable[[str], Any]
 _AUTO_RUNTIME = object()
 
@@ -113,12 +115,8 @@ def run_demo_question(
     }
 
 
-def streamlit_app() -> None:
+def _render_demo_tab() -> None:
     import streamlit as st
-
-    st.set_page_config(page_title="AWE External Demo", page_icon="AWE")
-    st.title("AWE External Demo")
-    st.warning("Demo mode — not a final decision artifact.")
 
     question = st.text_area("User question", height=160)
 
@@ -151,6 +149,36 @@ def streamlit_app() -> None:
             "**Warning/block/downgrade reason**\n\n"
             f"{result['Warning/block/downgrade reason']}"
         )
+
+
+def _render_dashboard_tab() -> None:
+    import streamlit as st
+    import streamlit.components.v1 as components
+
+    st.caption("Static AWE dashboard snapshot — demo view only.")
+
+    if not DASHBOARD_SNAPSHOT_PATH.exists():
+        st.info("Dashboard snapshot not found. Regenerate/copy public_dashboard/index.html.")
+        return
+
+    html_content = DASHBOARD_SNAPSHOT_PATH.read_text(encoding="utf-8")
+    components.html(html_content, height=1200, scrolling=True)
+
+
+def streamlit_app() -> None:
+    import streamlit as st
+
+    st.set_page_config(page_title="AWE External Demo", page_icon="AWE")
+    st.title("AWE External Demo")
+    st.warning("Demo mode — not a final decision artifact.")
+
+    tab_demo, tab_dashboard = st.tabs(["Run AWE Demo", "AWE Dashboard"])
+
+    with tab_demo:
+        _render_demo_tab()
+
+    with tab_dashboard:
+        _render_dashboard_tab()
 
     st.divider()
     st.caption("No gold answers exposed")

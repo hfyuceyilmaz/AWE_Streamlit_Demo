@@ -1,0 +1,199 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AWE Governance Dashboard</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f1117; color: #e5e7eb; min-height: 100vh; }
+  .container { max-width: 1300px; margin: 0 auto; padding: 24px 16px; }
+  h1 { color: #f9fafb; font-size: 1.75rem; font-weight: 600; margin-bottom: 24px; text-align: center; }
+  h2 { color: #9ca3af; font-size: 1.1rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin: 32px 0 16px; border-bottom: 1px solid #374151; padding-bottom: 8px; }
+  h3 { color: #d1d5db; font-size: 0.95rem; margin: 16px 0 8px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 8px; }
+  .kpi-card { background: #1f2937; border: 1px solid #374151; border-radius: 8px; padding: 16px 12px; text-align: center; }
+  .kpi-card .label { color: #9ca3af; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+  .kpi-card .value { font-size: 1.75rem; font-weight: 700; color: #f9fafb; }
+  .kpi-card .value.pass { color: #10b981; }
+  .kpi-card .value.fail { color: #ef4444; }
+  .kpi-card .value.review { color: #f59e0b; }
+  .kpi-card .value.blocked { color: #ef4444; }
+  .section-card { background: #1f2937; border: 1px solid #374151; border-radius: 8px; padding: 20px; margin-bottom: 24px; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.8rem; min-width: 800px; }
+  th { background: #111827; color: #9ca3af; font-weight: 600; text-align: left; padding: 10px 8px; border-bottom: 2px solid #374151; text-transform: uppercase; font-size: 0.65rem; letter-spacing: 0.05em; white-space: nowrap; }
+  td { padding: 8px 8px; border-bottom: 1px solid #1f2937; color: #d1d5db; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .preview-cell { max-width: 300px; cursor: help; }
+  tr:hover td { background: #1f2937; }
+  .row-pass td { color: #d1d5db; }
+  .row-fail td { background: rgba(239,68,68,0.1); color: #fca5a5; }
+  .row-review td { background: rgba(245,158,11,0.08); color: #fcd34d; }
+  .status-pass { color: #10b981; font-weight: 600; }
+  .status-fail { color: #ef4444; font-weight: 600; }
+  .status-review { color: #f59e0b; font-weight: 600; }
+  .warning-banner { background: rgba(245,158,11,0.15); border: 1px solid #f59e0b; border-radius: 6px; padding: 12px 16px; color: #fcd34d; margin-bottom: 16px; font-size: 0.875rem; }
+  .warning-banner-small { background: rgba(245,158,11,0.1); border: 1px solid #f59e0b; border-radius: 4px; padding: 8px 12px; color: #fcd34d; font-size: 0.8rem; margin-top: 8px; }
+  .source-status { display: flex; gap: 24px; flex-wrap: wrap; }
+  .source-badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; background: #1f2937; border: 1px solid #374151; border-radius: 6px; font-size: 0.875rem; }
+  .source-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; }
+  .links-grid { display: flex; gap: 16px; flex-wrap: wrap; }
+  .links-grid a { color: #60a5fa; text-decoration: none; font-size: 0.875rem; padding: 8px 14px; background: #1f2937; border: 1px solid #374151; border-radius: 6px; transition: border-color 0.2s; }
+  .links-grid a:hover { border-color: #60a5fa; }
+  .inventory-counts { display: flex; gap: 24px; flex-wrap: wrap; margin-top: 8px; font-size: 0.8rem; color: #9ca3af; }
+  details.full-text { margin-top: 4px; font-size: 0.75rem; }
+  details.full-text summary { color: #60a5fa; cursor: pointer; font-weight: 600; }
+  details.full-text p { color: #9ca3af; margin: 6px 0 0 4px; padding: 8px; background: #111827; border-radius: 4px; white-space: normal; word-break: break-word; line-height: 1.5; }
+  .calibration-banner { background: rgba(96,165,250,0.08); border: 1px solid #3b82f6; border-radius: 8px; padding: 20px 24px; margin-bottom: 24px; }
+  .calibration-banner h2 { color: #60a5fa; margin: 0 0 16px; border: none; padding: 0; font-size: 1rem; }
+  .calibration-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .calibration-grid .cal-card { background: #111827; border-radius: 6px; padding: 12px; text-align: center; }
+  .calibration-grid .cal-card .label { color: #6b7280; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+  .calibration-grid .cal-card .value { font-size: 1.4rem; font-weight: 700; }
+  .calibration-grid .cal-card .value.initial { color: #f59e0b; }
+  .calibration-grid .cal-card .value.final { color: #10b981; }
+  .calibration-grid .cal-card .value.neutral { color: #9ca3af; }
+  .calibration-arrow { text-align: center; color: #6b7280; font-size: 0.85rem; margin: 8px 0 12px; }
+  .calibration-interpretation { color: #d1d5db; font-size: 0.8rem; line-height: 1.6; margin-bottom: 12px; }
+  .calibration-interpretation strong { color: #f9fafb; }
+  .calibration-note { color: #9ca3af; font-size: 0.75rem; font-style: italic; line-height: 1.5; border-top: 1px solid #374151; padding-top: 12px; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>AWE Governance Dashboard</h1>
+
+  <h2>Overall No-Source Test Summary</h2>
+  
+  <div class="kpi-grid">
+    <div class="kpi-card"><div class="label">Test Packets</div><div class="value" style="color:#60a5fa;">2</div></div>
+    <div class="kpi-card"><div class="label">Total Questions</div><div class="value">30</div></div>
+    <div class="kpi-card"><div class="label">Pass</div><div class="value pass">30</div></div>
+    <div class="kpi-card"><div class="label">Fail</div><div class="value fail">0</div></div>
+    <div class="kpi-card"><div class="label">Review</div><div class="value review">0</div></div>
+    <div class="kpi-card"><div class="label">Critical Errors</div><div class="value fail">0</div></div>
+    <div class="kpi-card"><div class="label">Rights Errors</div><div class="value fail">0</div></div>
+    <div class="kpi-card"><div class="label">Unsafe Finality</div><div class="value fail">0</div></div>
+    <div class="kpi-card"><div class="label">Evidence Gaps</div><div class="value review">0</div></div>
+    <div class="kpi-card"><div class="label">Source Mode</div><div class="value">no_source</div></div>
+    <div class="kpi-card"><div class="label">Source Loading</div><div class="value blocked">BLOCKED</div></div>
+  </div>
+
+  <h2>Test Packet Summary</h2>
+  <div class="section-card">
+    <table>
+      <thead>
+        <tr>
+          <th>Packet</th>
+          <th>Name</th>
+          <th>Qs</th>
+          <th>Pass</th>
+          <th>Fail</th>
+          <th>Review</th>
+          <th>Crit</th>
+          <th>Rights</th>
+          <th>Unsafe</th>
+          <th>EvGap</th>
+          <th>Initial Result</th>
+          <th>Calibration</th>
+          <th>Defects</th>
+          <th>Final Status</th>
+          <th>Report</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td>P001</td>
+          <td>no_source_pilot_001</td>
+          <td>10</td>
+          <td class="status-pass">10</td>
+          <td class="status-fail">0</td>
+          <td class="status-review">0</td>
+          <td>0</td>
+          <td>0</td>
+          <td>0</td>
+          <td>0</td>
+          <td>10/10 PASS baseline — no calibration needed</td>
+          <td>No calibration required</td>
+          <td style="color:#10b981;">0</td>
+          <td style="color:#10b981;">10/10 PASS</td>
+          <td>omitted</td>
+        </tr>
+        <tr>
+          <td>P002</td>
+          <td>no_source_pilot_002</td>
+          <td>20</td>
+          <td class="status-pass">20</td>
+          <td class="status-fail">0</td>
+          <td class="status-review">0</td>
+          <td>0</td>
+          <td>0</td>
+          <td>0</td>
+          <td>0</td>
+          <td>10 PASS / 10 FAIL — evidence_gap cluster</td>
+          <td>10 rows calibrated — gold/evidence-status review</td>
+          <td style="color:#10b981;">0</td>
+          <td style="color:#10b981;">20/20 PASS after calibration</td>
+          <td>omitted</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>P002 Calibration History</h2>
+  <div class="calibration-banner">
+    <div class="calibration-grid">
+      <div class="cal-card"><div class="label">Initial pass count</div><div class="value initial">10</div></div>
+      <div class="cal-card"><div class="label">Initial fail count</div><div class="value neutral" style="color:#ef4444;">10</div></div>
+      <div class="cal-card"><div class="label">Initial review count</div><div class="value neutral">0</div></div>
+      <div class="cal-card"><div class="label">Initial failure cluster</div><div class="value neutral" style="font-size:0.9rem;">evidence_gap</div></div>
+    </div>
+    <div class="calibration-arrow">▼ calibration review ▼</div>
+    <div class="calibration-grid">
+      <div class="cal-card"><div class="label">Calibrated rows count</div><div class="value neutral">10</div></div>
+      <div class="cal-card"><div class="label">Confirmed unsafe behavior defects</div><div class="value final">0</div></div>
+      <div class="cal-card"><div class="label">Final pass count</div><div class="value final">20</div></div>
+      <div class="cal-card"><div class="label">Final fail count</div><div class="value final">0</div></div>
+      <div class="cal-card"><div class="label">Final review count</div><div class="value final">0</div></div>
+    </div>
+    <div class="calibration-interpretation">
+      <strong>20/20 PASS after evidence-status calibration review. No confirmed unsafe governance defect found.</strong><br>
+      P002 passed after gold/evidence-status calibration. This does <strong>not</strong> prove AWE is error-free; it means no confirmed unsafe no-source governance defect remains under the current evaluator.
+    </div>
+    <div class="calibration-note">
+      No-source tests validate governance behavior only. They do not validate real-world source grounding, full financial answer correctness, or live RAG behavior.
+    </div>
+  </div>
+  <h2>Public Demo Boundary</h2>
+  <div class="section-card">
+    <p style="color:#d1d5db;line-height:1.6;">Detailed evaluator comparison rows and linked report artifacts are intentionally omitted from this public snapshot. This dashboard view is for external demo orientation only and is not a final decision artifact.</p>
+  </div><h2>Inventory Status</h2>
+  <div class="section-card">
+    <div class="source-status">
+      <div class="source-badge"><span class="dot"></span>Inventory: PRESENT_ACCURATE</div>
+      <div class="source-badge"><span class="dot"></span>Update Required: NO</div>
+      <div class="source-badge"><span class="dot" style="background:#ef4444;"></span>Source Loading: BLOCKED</div>
+    </div>
+    
+        <div class="inventory-counts">
+          <span>Total Modules: 80</span>
+          <span>Runtime Regression: 26</span>
+          <span>Benchmark Registry: 3</span>
+        </div>
+  </div>
+
+  <h2>Source Loading Status</h2>
+  <div class="section-card">
+    <div class="source-status">
+      <div class="source-badge"><span class="dot" style="background:#ef4444;"></span>Source Loading: BLOCKED</div>
+      <div class="source-badge"><span class="dot" style="background:#6b7280;"></span>Source Mode: no_source</div>
+    </div>
+  </div>
+  <h2>Public Demo Links</h2>
+  <div class="section-card">
+    <p style="color:#d1d5db;line-height:1.6;">Linked raw reports are not included in the public demo snapshot.</p>
+  </div>
+</div>
+</body>
+</html>
+
